@@ -1,8 +1,23 @@
+# Dependencies and build output
 node_modules/
-*.db
 .venv/
 __pycache__/
-
-# Private physique photos and generated build output
-private/
+*.py[cod]
 frontend/dist/
+.vercel/
+
+# Local data and backups
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+private/
+backups/
+
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+
+# OS and editor metadata
+.DS_Store
