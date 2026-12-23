@@ -1,96 +1,76 @@
 # Incline
 
-Install dependencies in a virtual environment:
+**A mobile-first workout tracker for strength training.**
+
+Incline makes it easy to record lifts during a workout and revisit past performance without maintaining a spreadsheet. It started as a local Python/SQLite tracker and evolved into a full-stack web application with account-scoped workout data.
+
+[Web app (development deployment)](https://incline-web-dev.vercel.app) · [Current application source](https://github.com/ssaurav2/gym-tracker/tree/multi-user)
+
+> This branch contains the current multi-user web application. The `main` branch preserves the original local prototype. The development web app requires an existing account; self-service registration is not implemented.
+
+## What you can do
+
+- Create and manage exercises.
+- Record a set with weight, reps, and the workout date.
+- See the last logged set for an exercise.
+- Browse workout history by date and filter by exercise.
+- Edit or delete a logged set.
+- Use a rest timer between sets.
+
+## Tech stack and architecture
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React, JavaScript, CSS, Vite |
+| API | Python, FastAPI, Pydantic |
+| Data | Supabase PostgreSQL |
+| Authentication | Supabase Auth; API validates access tokens |
+| Hosting | Vercel |
+
+```mermaid
+flowchart LR
+    A[React web app] -->|Sign in| B[Supabase Auth]
+    A -->|Authenticated HTTP requests| C[FastAPI]
+    C -->|Verify access token| B
+    C -->|Account-scoped queries| D[(PostgreSQL)]
+```
+
+The API validates workout inputs, scopes exercise and set operations to the authenticated user, and prevents duplicate exercise names within an account. The original prototype used SQLite; the current web application uses PostgreSQL.
+
+## Source code guide
+
+These links point to the current implementation.
+
+- [Frontend](https://github.com/ssaurav2/gym-tracker/tree/multi-user/frontend) — responsive workout logging, exercise management, and history.
+- [API](https://github.com/ssaurav2/gym-tracker/blob/multi-user/api.py) — validation and workout endpoints.
+- [Authentication](https://github.com/ssaurav2/gym-tracker/blob/multi-user/authentication.py) and [database access](https://github.com/ssaurav2/gym-tracker/blob/multi-user/database.py) — token validation and database connections.
+- [Database schema and isolation tests](https://github.com/ssaurav2/gym-tracker/tree/multi-user/supabase) — migrations and account-isolation test SQL.
+- [Backend tests](https://github.com/ssaurav2/gym-tracker/blob/multi-user/test_api.py) and [frontend tests](https://github.com/ssaurav2/gym-tracker/tree/multi-user/frontend/test).
+
+## Development and testing
+
+Clone the current application branch:
 
 ```sh
+git clone --branch multi-user https://github.com/ssaurav2/gym-tracker.git
+cd gym-tracker
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
+npm --prefix frontend ci
 ```
 
-On the `multi-user` branch the HTTP API uses Supabase Postgres, not SQLite.
-The user confirmed Gate 2 backend tests passed. Stage 3 frontend login is
-implemented; follow [GATE_3_CHECKLIST.md](GATE_3_CHECKLIST.md) to configure public
-frontend settings and test both accounts. Do not deploy yet.
-The existing SQLite database and terminal `app.py` are preserved and not migrated.
-Do not rerun `database_setup.py` or execute cloud migrations automatically.
-
-Once configured, start the API from the project directory with:
-
-```sh
-.venv/bin/python run_local.py
-```
-
-This loads an ignored `.env` without printing values. Supabase login tokens are
-required for all lifting routes. `POST /sets` also requires a YYYY-MM-DD local date
-within one day of current UTC. The frontend now sends login tokens and the browser-local logging date. Password signup/reset are
-not being built: accounts are created manually in the Supabase dashboard.
-
-Run all offline checks (no Supabase connection) with:
+Run the isolated tests and build without connecting to a live database:
 
 ```sh
 INCLINE_RUN_DEV_TESTS=0 .venv/bin/python -m unittest discover -v
+npm --prefix frontend test
+npm --prefix frontend run build
 ```
 
-The real dev-project tests are explicitly opt-in and remain behind Gate 2.
-The Vercel backend entrypoint is `api:app`, configured in `pyproject.toml`.
+For authenticated local development, use a separate development Supabase project. Follow the [backend setup](GATE_2_SETUP.md) and [frontend configuration](GATE_3_CHECKLIST.md) guides. Environment templates are included; never put backend secrets in frontend configuration. Keep credentials and personal workout data out of Git.
 
-## React frontend
+Start the configured API with `.venv/bin/python run_local.py` and the frontend in a second terminal with `npm --prefix frontend run dev`. The API documentation is available locally at `http://127.0.0.1:8000/docs`.
 
-On the `multi-user` branch, the mobile-first frontend has Log a Set, Exercises,
-and History screens. History groups sets by date and supports filtering, editing, and confirmed
-deletion. It also includes a rest timer. The timer runs in the browser and does not save data.
+For deployment guidance, see [DEPLOY_CHECKLIST.md](DEPLOY_CHECKLIST.md). For the historical architecture and migration plan, see [MULTI_USER_PLAN.md](MULTI_USER_PLAN.md).
 
-Copy `frontend/.env.example` to ignored `frontend/.env.local` and fill only its
-project URL and publishable key. Never copy backend secrets into frontend settings.
-See the Gate 3 checklist for exact steps. Keep the Python server running with the
-command above. In a second terminal:
-
-```sh
-cd frontend
-npm ci
-npm run dev
-```
-
-Open the local address printed by Vite (normally http://127.0.0.1:5173).
-Vite is the tool that runs and builds the frontend. During development it forwards
-`/exercises` and `/sets` requests to the Python server at port 8000, keeping
-the existing API paths. Logging sets and adding exercises save to your real database.
-
-To check the production build, run `npm run build` inside `frontend/`.
-The generated `frontend/dist/` files need a server that also forwards those API
-paths to Python before they can be deployed; this setup is for local development.
-
-
-## Multi-user preparation
-
-See [MULTI_USER_PLAN.md](MULTI_USER_PLAN.md) for the proposed FastAPI + Supabase
-architecture, the verified local SQLite backup, and the schema awaiting approval.
-The HTTP API now requires Supabase configuration and a verified account.
-Frontend login is implemented; deployment remains a later stage. The legacy
-terminal app still uses SQLite. No SQLite data import has been performed.
-
-Pump Progress is deferred on this branch: its navigation entry and API routes are
-not exposed. Its source modules, local photo files/folder, and existing SQLite table
-are preserved. Nothing from that feature will be imported or deployed in this pass.
-
-Run all checks with:
-
-```sh
-INCLINE_RUN_DEV_TESTS=0 .venv/bin/python -m unittest discover -v
-```
-
-`test_api` checks the active API, including that photo routes return 404.
-`test_progress_photos` tests the retained module on an isolated test app using a
-throwaway database and directory; it does not enable those routes on the real app.
-
-## Main-page quotes
-
-`frontend/src/quotes.js` holds the quote list. The main-page subheading rotates
-through it every 15 seconds while the logging screen is open. It cycles through the five user-provided quotes and their attributions, then repeats.
-
-Frontend offline auth/request tests: `npm --prefix frontend test`. These use fake
-clients and requests, not your dev accounts. Real two-account UI checks await Gate 3.
-
-Stage 4 import review and local-only dry-run: [GATE_4_IMPORT_GUIDE.md](GATE_4_IMPORT_GUIDE.md). No import has been run.
-
-Stage 5 manual deployment: [DEPLOY_CHECKLIST.md](DEPLOY_CHECKLIST.md). Configure the backend origin before deploying the frontend; the checked-in origin is a safe placeholder.
+The original local prototype's [setup instructions](https://github.com/ssaurav2/gym-tracker/blob/c9334b5cbe88c3c9ca4ff62ac72ad48634c85844/README.md) remain available for historical reference.
