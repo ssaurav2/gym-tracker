@@ -19,7 +19,7 @@ class DeploymentConfigTest(unittest.TestCase):
             return any(fnmatch.fnmatchcase(path, pattern) or
                        (pattern.startswith('**/') and fnmatch.fnmatchcase(path, pattern[3:]))
                        for pattern in patterns)
-        for path in ('gym_tracker.db', 'backups/snapshot/gym_tracker.db', 'private/progress-photos/photo.jpg', '.env', '.env.local', 'nested/.env.production', 'nested/backup.sqlite3-wal', 'import_sqlite.py', 'progress_photos.py', 'frontend/src/main.jsx'):
+        for path in ('gym_tracker.db', 'backups/snapshot/gym_tracker.db', 'private/progress-photos/photo.jpg', '.env', '.env.local', 'nested/.env.production', 'nested/backup.sqlite3-wal', 'import_sqlite.py', 'progress_photos.py', 'migrate_progress_photos.py', 'frontend/src/main.jsx'):
             self.assertTrue(excluded(path), path)
         for path in ('api.py', 'authentication.py', 'database.py', 'settings.py', 'pyproject.toml'):
             self.assertFalse(excluded(path), path)
